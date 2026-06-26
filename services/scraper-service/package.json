@@ -1,0 +1,8 @@
+{
+  "name": "scraper-service",
+  "version": "1.0.0",
+  "description": "Python FastAPI + Playwright job scraper",
+  "scripts": {
+    "start": "uvicorn src.main:app --host 0.0.0.0 --port 8000"
+  }
+}
