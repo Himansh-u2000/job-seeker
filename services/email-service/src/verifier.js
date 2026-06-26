@@ -1,11 +1,9 @@
-// SMTP verfication module: resolve MX, issue RCPT TO, catch response
-
-const dns = require('dns').promises;
-const { createConnection } = require('net');
+import dns from 'dns';
+import { createConnection } from 'net';
 
 async function verifySMTP(targetEmail, fromDomain = 'gmail.com', timeout = 5000) {
   const [, domain] = targetEmail.split('@');
-  const mxRecords = await dns.resolveMx(domain);
+  const mxRecords = await dns.promises.resolveMx(domain);
   if (!mxRecords || mxRecords.length === 0) return { status: 'invalid', reason: 'no-mx' };
 
   const mxHost = mxRecords.sort((a, b) => a.priority - b.priority)[0].exchange;
@@ -63,4 +61,4 @@ async function verifySMTP(targetEmail, fromDomain = 'gmail.com', timeout = 5000)
   });
 }
 
-module.exports = { verifySMTP };
+export { verifySMTP };

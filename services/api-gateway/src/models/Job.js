@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const JobSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -15,4 +15,4 @@ const JobSchema = new mongoose.Schema({
   score: { type: Number, default: 0 }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Job', JobSchema);
+export default mongoose.model('Job', JobSchema);

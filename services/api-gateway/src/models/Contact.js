@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const ContactSchema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true },
@@ -13,4 +13,4 @@ const ContactSchema = new mongoose.Schema({
   linkedinUrl: { type: String }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Contact', ContactSchema);
+export default mongoose.model('Contact', ContactSchema);

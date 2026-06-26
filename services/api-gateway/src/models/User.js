@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const UserSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
@@ -42,7 +42,8 @@ const UserSchema = new mongoose.Schema({
     approvalMode: { type: Boolean, default: false },
     followUpDays: { type: Number, default: 5 },
     telegramNotify: { type: Boolean, default: true }
-  }
+  },
+  disclosureFooter: { type: String }
 }, { timestamps: true });
 
-module.exports = mongoose.model('User', UserSchema);
+export default mongoose.model('User', UserSchema);

@@ -1,10 +1,9 @@
-require('dotenv').config();
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const winston = require('winston');
-
-const bot = require('./bot');
+import 'dotenv/config';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import winston from 'winston';
+import bot from './bot.js';
 
 const app = express();
 app.use(helmet());
@@ -22,7 +21,6 @@ app.get('/health', (req, res) => res.json({ status: 'ok', service: 'notification
 // POST /notify to enqueue a notification
 app.post('/notify', async (req, res) => {
   const { type, message, meta } = req.body;
-  // In MVP: send directly. In production: enqueue via BullMQ and consume in notifier.js.
   try {
     const chatId = process.env.TELEGRAM_CHAT_ID;
     if (!chatId) {

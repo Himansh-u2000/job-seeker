@@ -1,9 +1,7 @@
-// BullMQ queue worker for sending application and follow-up emails
-
-const { Queue, Worker } = require('bullmq');
-const nodemailer = require('nodemailer');
-const winston = require('winston');
-const { generateMessageId } = require('./threader');
+import { Queue, Worker } from 'bullmq';
+import nodemailer from 'nodemailer';
+import winston from 'winston';
+import { generateMessageId } from './threader.js';
 
 const logger = winston.createLogger({
   level: 'info',
@@ -74,4 +72,4 @@ const worker = new Worker(
   { connection: { url: redisUrl } }
 );
 
-module.exports = { emailQueue, worker };
+export { emailQueue, worker };

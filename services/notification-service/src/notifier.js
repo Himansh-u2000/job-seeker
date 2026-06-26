@@ -1,8 +1,6 @@
-// Notifier queue worker using BullMQ
-
-const { Queue, Worker } = require('bullmq');
-const telegramBot = require('./bot');
-const winston = require('winston');
+import { Queue, Worker } from 'bullmq';
+import telegramBot from './bot.js';
+import winston from 'winston';
 
 const logger = winston.createLogger({
   level: 'info',
@@ -31,4 +29,4 @@ const worker = new Worker(
   { connection: { url: redisUrl } }
 );
 
-module.exports = { notificationQueue, worker };
+export { notificationQueue, worker };

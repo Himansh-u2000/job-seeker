@@ -1,7 +1,5 @@
-// IMAP reply monitor using ImapFlow
-
-const { ImapFlow } = require('imapflow');
-const winston = require('winston');
+import { ImapFlow } from 'imapflow';
+import winston from 'winston';
 
 const logger = winston.createLogger({
   level: 'info',
@@ -28,7 +26,6 @@ async function checkReplies({ imapHost, email, appPassword, sinceDays = 7 }) {
   );
 
   const results = [];
-  // eslint-disable-next-line no-for-of-loops/no-for-of-loops
   for await (const message of unseen) {
     const headers = message.headers?.toString() || '';
     const envelope = message.envelope || {};
@@ -50,4 +47,4 @@ async function checkReplies({ imapHost, email, appPassword, sinceDays = 7 }) {
   return results;
 }
 
-module.exports = { checkReplies };
+export { checkReplies };

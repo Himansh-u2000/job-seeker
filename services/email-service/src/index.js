@@ -1,8 +1,8 @@
-require('dotenv').config();
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const winston = require('winston');
+import 'dotenv/config';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import winston from 'winston';
 
 const app = express();
 app.use(helmet());
