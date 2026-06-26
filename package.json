@@ -1,0 +1,16 @@
+{
+  "name": "jobseeker",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "services/*",
+    "client"
+  ],
+  "scripts": {
+    "start:gateway": "npm run start --workspace=api-gateway",
+    "start:email": "npm run start --workspace=email-service",
+    "start:notify": "npm run start --workspace=notification-service",
+    "start:client": "npm run dev --workspace=client",
+    "dev": "npm run start:gateway & npm run start:email & npm run start:notify & npm run start:client"
+  }
+}

@@ -16,7 +16,7 @@ def parse_resume_text(resume_text: str) -> dict:
     )
     try:
         resp = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="glm-5.1",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": resume_text},
@@ -49,7 +49,7 @@ def generate_application_content(base_resume, parsed_resume, job_description, co
     )
     try:
         resp = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="glm-5.1",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},

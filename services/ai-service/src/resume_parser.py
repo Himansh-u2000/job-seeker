@@ -31,7 +31,7 @@ def get_prompt(name: str) -> str:
 def parse_resume_text(resume_text: str) -> dict:
     try:
         resp = client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="glm-5.1",
             messages=[
                 {"role": "system", "content": get_prompt("parse_resume")},
                 {"role": "user", "content": resume_text},
