@@ -1,9 +1,0 @@
-fastapi
-uvicorn
-pydantic
-httpx
-python-dotenv
-aiohttp
-beautifulsoup4
-crawl4ai
-playwright

@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 from typing import List, Optional
-from src.generator import generate_application_content
-from src.resume_parser import parse_resume_text
+from .generator import generate_application_content
+from .resume_parser import parse_resume_text
 
 app = FastAPI(title="JobSeeker AI Service", version="1.0.0")
 
