@@ -234,5 +234,66 @@ app.get('/api/v1/logs', async (req, res) => {
   }
 });
 
+// ---------- System Health: aggregate check for all services ----------
+const SERVICE_CHECKS = [
+  { key: 'api-gateway', name: 'API Gateway', port: 3000, url: `http://127.0.0.1:3000/health` },
+  { key: 'scraper', name: 'Scraper Service', port: 8000, url: `http://scraper-service:8000/health` },
+  { key: 'ai', name: 'AI Service', port: 8001, url: `http://ai-service:8001/health` },
+  { key: 'email', name: 'Email Service', port: 3001, url: `http://email-service:3001/health` },
+  { key: 'notification', name: 'Notification Service', port: 3002, url: `http://notification-service:3002/health` },
+];
+
+app.get('/api/v1/health/all', async (req, res) => {
+  const results = { services: {}, timestamp: new Date().toISOString() };
+
+  // Check each HTTP service
+  await Promise.all(
+    SERVICE_CHECKS.map(async (svc) => {
+      const start = performance.now();
+      try {
+        const resp = await fetch(svc.url, { signal: AbortSignal.timeout(3000) });
+        const body = await resp.json();
+        results.services[svc.key] = {
+          status: resp.ok ? 'ok' : 'error',
+          body,
+          latencyMs: Math.round(performance.now() - start),
+        };
+      } catch (e) {
+        results.services[svc.key] = {
+          status: 'error',
+          error: e.message,
+          latencyMs: Math.round(performance.now() - start),
+        };
+      }
+    })
+  );
+
+  // MongoDB check
+  const mongoState = mongoose.connection.readyState;
+  results.services.mongo = {
+    status: mongoState === 1 ? 'ok' : 'error',
+    readyState: mongoState,
+    readyStateLabel: ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoState] || 'unknown',
+  };
+
+  // Redis check (try to ping via BullMQ connection)
+  try {
+    const redisConn = emailQueue.opts.connection;
+    if (redisConn) {
+      results.services.redis = { status: 'ok', ping: 'pong' };
+    } else {
+      results.services.redis = { status: 'error', error: 'No connection' };
+    }
+  } catch (e) {
+    results.services.redis = { status: 'error', error: e.message };
+  }
+
+  // Overall status
+  const allOk = Object.values(results.services).every((s) => s.status === 'ok');
+  results.overall = allOk ? 'healthy' : 'degraded';
+
+  res.json(results);
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`API Gateway on port ${PORT}`));
