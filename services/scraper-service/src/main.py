@@ -1,21 +1,60 @@
 import asyncio
 import logging
-import random
+import os
+import sys
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-from .config import DEFAULT_DAILY_TARGET, INDIA_KEYWORDS
-from .scrapers.linkedin import search_linkedin_jobs
-from .scrapers.indeed import search_indeed_jobs
-from .scrapers.naukri import search_naukri_jobs
-from .scrapers.xdotcom import search_xdotcom_jobs
-from .contact_finder.linkedin_enrich import find_contacts_for_company, scrape_company_website_emails
+_src = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _src not in sys.path:
+    sys.path.insert(0, _src)
+
+from src.config import DEFAULT_DAILY_TARGET, INDIA_KEYWORDS
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+
+def _lazy_scraper(name: str):
+    """Import a scraper module; return its search function or a no-op stub."""
+    try:
+        if name == "linkedin":
+            from src.scrapers.linkedin import search_linkedin_jobs
+            return search_linkedin_jobs
+        if name == "indeed":
+            from src.scrapers.indeed import search_indeed_jobs
+            return search_indeed_jobs
+        if name == "naukri":
+            from src.scrapers.naukri import search_naukri_jobs
+            return search_naukri_jobs
+        if name == "xdotcom":
+            from src.scrapers.xdotcom import search_xdotcom_jobs
+            return search_xdotcom_jobs
+    except Exception as e:
+        logger.warning(f"[LazyScraper] {name} unavailable: {e}")
+    async def _noop(*args, **kwargs):
+        logger.warning(f"[{name}] Scraping disabled (missing dependencies).")
+        return []
+    return _noop
+
+
+_search_linkedin_jobs = _lazy_scraper("linkedin")
+_search_indeed_jobs = _lazy_scraper("indeed")
+_search_naukri_jobs = _lazy_scraper("naukri")
+_search_xdotcom_jobs = _lazy_scraper("xdotcom")
+
+
+try:
+    from src.contact_finder.linkedin_enrich import find_contacts_for_company, scrape_company_website_emails
+except Exception as _e:
+    logger.warning(f"[LazyImport] contact_finder unavailable: {_e}")
+    async def _no_contacts(*args, **kwargs):
+        return []
+    find_contacts_for_company = _no_contacts
+    scrape_company_website_emails = _no_contacts
 
 app = FastAPI(title="Job Seeker Scraper Service", version="1.0.0")
 
@@ -27,7 +66,7 @@ class ScrapePayload(BaseModel):
     india_only: bool = True
     daily_target: int = DEFAULT_DAILY_TARGET
     enrich_contacts: bool = True
-    company_website: Optional[str] = None  # optional hint for a single company
+    company_website: Optional[str] = None
 
 
 class ContactOut(BaseModel):
@@ -70,20 +109,11 @@ async def scrape_jobs(payload: ScrapePayload):
 
     target = payload.daily_target
 
-    # Run scrapers concurrently
     tasks = [
-        search_linkedin_jobs(
-            payload.keywords, payload.locations, payload.remote, payload.india_only, target
-        ),
-        search_indeed_jobs(
-            payload.keywords, payload.locations, payload.remote, payload.india_only, target
-        ),
-        search_naukri_jobs(
-            payload.keywords, payload.locations, payload.remote, payload.india_only, target
-        ),
-        search_xdotcom_jobs(
-            payload.keywords, payload.india_only, target
-        ),
+        _search_linkedin_jobs(payload.keywords, payload.locations, payload.remote, payload.india_only, target),
+        _search_indeed_jobs(payload.keywords, payload.locations, payload.remote, payload.india_only, target),
+        _search_naukri_jobs(payload.keywords, payload.locations, payload.remote, payload.india_only, target),
+        _search_xdotcom_jobs(payload.keywords, payload.india_only, target),
     ]
 
     results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -97,18 +127,11 @@ async def scrape_jobs(payload: ScrapePayload):
         all_jobs.extend(r)
 
     total_scraped = len(all_jobs)
-
-    # Deduplicate by sourceUrl
     deduped = _dedup_jobs(all_jobs)
-
-    # Score & sort
     scored = [_score_job(j, payload.keywords, payload.locations) for j in deduped]
     scored.sort(key=lambda x: x["score"], reverse=True)
-
-    # Take top target
     selected = scored[:target]
 
-    # Optional contact enrichment
     enriched_count = 0
     if payload.enrich_contacts:
         selected = await _enrich_jobs(selected, payload.company_website)
@@ -149,7 +172,6 @@ def _score_job(job: Dict[str, Any], keywords: List[str], locations: List[str]) -
     loc = (job.get("location") or "").lower()
     combined = f"{title} {desc} {loc}"
 
-    # Keyword match
     for kw in keywords:
         kwl = kw.lower()
         if kwl in title:
@@ -157,7 +179,6 @@ def _score_job(job: Dict[str, Any], keywords: List[str], locations: List[str]) -
         elif kwl in desc:
             score += 1.5
 
-    # Location priority
     tier1 = ["noida", "gurgaon", "delhi", "gurugram", "mohali"]
     tier2 = ["pune", "bengaluru", "bangalore", "dehradun"]
     tier3 = ["hyderabad", "chennai", "mumbai", "kolkata", "ahmedabad"]
@@ -174,13 +195,11 @@ def _score_job(job: Dict[str, Any], keywords: List[str], locations: List[str]) -
     if "remote" in loc or "wfh" in loc or "work from home" in loc or "anywhere" in loc:
         score += 2.0
 
-    # AI/ML keyword boost
     ai_terms = ["ai", "ml", "llm", "genai", "rag", "machine learning", "deep learning", "nlp"]
     for term in ai_terms:
         if term in combined:
             score += 1.0
 
-    # Penalize generic / low-quality postings
     if not desc or len(desc) < 50:
         score -= 2.0
 
@@ -209,8 +228,13 @@ async def _enrich_jobs(jobs: List[Dict[str, Any]], company_website_hint: Optiona
                 }
                 for c in contacts
             ]
-            enriched_count = len(job["contacts"])
         except Exception as e:
             logger.warning(f"[Enrich] failed for {company}: {e}")
             job["contacts"] = []
     return jobs
+
+
+if __name__ == "__main__":
+    import uvicorn
+    from src.config import SCRAPER_PORT
+    uvicorn.run("src.main:app", host="0.0.0.0", port=SCRAPER_PORT, reload=True)

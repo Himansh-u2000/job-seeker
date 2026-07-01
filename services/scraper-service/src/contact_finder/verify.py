@@ -5,8 +5,19 @@ import re
 import smtplib
 from typing import Dict, Any
 
-import dns.resolver
-import httpx
+try:
+    import dns.resolver
+    _DNS_AVAILABLE = True
+except ModuleNotFoundError:
+    dns = None  # type: ignore
+    _DNS_AVAILABLE = False
+
+try:
+    import httpx
+    _HTTPX_AVAILABLE = True
+except ModuleNotFoundError:
+    httpx = None  # type: ignore
+    _HTTPX_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +30,8 @@ SMTP_PORT_TEST = 587
 
 def _resolve_mx(domain: str) -> str:
     """Return primary MX hostname for a domain."""
+    if not _DNS_AVAILABLE:
+        return ""
     try:
         answers = dns.resolver.resolve(domain, "MX")
         best = min(answers, key=lambda r: r.preference)

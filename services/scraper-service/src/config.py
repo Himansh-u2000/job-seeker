@@ -25,6 +25,10 @@ MAX_RETRIES = int(os.getenv("MAX_RETRIES", "3"))
 RETRY_BACKOFF_BASE = float(os.getenv("RETRY_BACKOFF_BASE", "2.0"))
 PAGE_TIMEOUT_MS = int(os.getenv("PAGE_TIMEOUT_MS", "30000"))
 
+# ScraperAPI
+SCRAPER_API_KEY = os.getenv("SCRAPER_API_KEY", "")
+SCRAPER_API_URL = "http://api.scraperapi.com"
+
 # Scraping defaults
 DEFAULT_DAILY_TARGET = int(os.getenv("DEFAULT_DAILY_TARGET", "15"))
 INDIA_KEYWORDS = ["India", "Indian", "Bengaluru", "Bangalore", "Hyderabad",
