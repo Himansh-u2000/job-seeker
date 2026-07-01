@@ -87,14 +87,62 @@ app.post('/api/v1/jobs/:id/apply', async (req, res) => {
   try {
     const job = await Job.findById(req.params.id);
     if (!job) return res.status(404).json({ error: 'Job not found' });
-    // Enqueue send-application job
-    await emailQueue.add('send-application', { jobId: job._id });
+
+    const user = await User.findOne();
+    if (!user) return res.status(400).json({ error: 'No user configured — set up credentials in Settings' });
+
+    const contact = await Contact.findOne({ jobId: job._id });
+    const company = job.companyId ? await Company.findById(job.companyId) : null;
+
+    const toEmail = contact?.email || company?.verifiedEmails?.[0];
+    if (!toEmail) {
+      return res.status(400).json({ error: 'No contact email found for this job' });
+    }
+
+    const creds = user.emailCredentials?.original;
+    const fromEmail = creds?.smtpUser || process.env.ORIGINAL_EMAIL;
+    const fromPassword = creds?.appPassword || process.env.ORIGINAL_EMAIL_APP_PASSWORD;
+    const smtpHost = creds?.smtpHost || process.env.SMTP_HOST_ORIGINAL;
+    const smtpPort = creds?.smtpPort || process.env.SMTP_PORT_ORIGINAL;
+
+    if (!fromEmail || !fromPassword || !smtpHost) {
+      return res.status(400).json({ error: 'Email credentials not configured — set up SMTP in Settings' });
+    }
+
+    const application = await Application.create({
+      userId: user._id,
+      jobId: job._id,
+      contactId: contact?._id,
+      status: 'sent',
+    });
+
+    await emailQueue.add('send-application', {
+      fromEmail,
+      fromPassword,
+      smtpHost,
+      smtpPort,
+      toEmail,
+      subject: `Application for ${job.title} at ${company?.name || 'your company'}`,
+      htmlBody: '',
+      textBody: '',
+      applicationId: String(application._id),
+    });
+
+    if (user.settings?.telegramNotify && user.telegramChatId) {
+      await notificationQueue.add('send-notification', {
+        type: 'application',
+        message: `Applied to ${job.title} at ${company?.name || 'Unknown'} — sent to ${toEmail}`,
+        chatId: user.telegramChatId,
+      });
+    }
+
     await ActivityLog.create({
       type: 'send',
       message: `Manual apply triggered for ${job.title}`,
-      meta: { jobId: job._id },
+      meta: { jobId: job._id, applicationId: application._id },
     });
-    res.json({ ok: true, message: 'Application queued' });
+
+    res.json({ ok: true, message: 'Application queued', applicationId: application._id });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

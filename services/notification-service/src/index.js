@@ -1,14 +1,15 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import winston from 'winston';
-import bot from './bot.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+import { notificationQueue, worker } from './notifier.js';
 
 const app = express();
 app.use(helmet());
@@ -21,20 +22,40 @@ const logger = winston.createLogger({
   transports: [new winston.transports.Console()],
 });
 
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'notification-service' }));
+const validTypes = ['application', 'follow-up', 'reply', 'error', 'info'];
 
-// POST /notify to enqueue a notification
+worker.on('failed', (job, err) => logger.error(`Job ${job?.id} failed:`, err.message));
+worker.on('stalled', (jobId) => logger.warn(`Job ${jobId} stalled`));
+
+app.get('/health', async (req, res) => {
+  try {
+    await notificationQueue.getJobCounts();
+    res.json({ status: 'ok', service: 'notification-service', queue: 'connected' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', service: 'notification-service', queue: 'disconnected', error: err.message });
+  }
+});
+
 app.post('/notify', async (req, res) => {
   const { type, message, meta } = req.body;
+
+  if (!type || !validTypes.includes(type)) {
+    return res.status(400).json({ error: `Invalid type. Must be one of: ${validTypes.join(', ')}` });
+  }
+  if (!message || typeof message !== 'string' || message.trim().length === 0) {
+    return res.status(400).json({ error: 'message is required and must be a non-empty string' });
+  }
+
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!chatId) {
+    return res.status(400).json({ error: 'TELEGRAM_CHAT_ID not configured' });
+  }
+
   try {
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-    if (!chatId) {
-      return res.status(400).json({ error: 'TELEGRAM_CHAT_ID not configured' });
-    }
-    const sent = await bot.sendMessage(chatId, `[${type}] ${message}`);
-    return res.json({ sent: true, messageId: sent.message_id });
+    const job = await notificationQueue.add('send-notification', { type, message, chatId, meta });
+    return res.json({ queued: true, jobId: job.id });
   } catch (err) {
-    logger.error('Notify error', err);
+    logger.error('Notify enqueue error', err);
     return res.status(500).json({ error: err.message });
   }
 });

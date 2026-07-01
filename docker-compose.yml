@@ -54,16 +54,18 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB_NAME=jobseeker
     ports:
       - "3000:3000"
     depends_on:
       - mongo
       - redis
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - jobseeker-net
-    command: sh -c "npx wait-on tcp:mongo:27017 -t 30000 && node src/index.js"
+    command: sh -c "npx wait-on tcp:mongo:27017 tcp:redis:6379 -t 30000 && node src/index.js"
 
   scraper-service:
     build:
@@ -90,14 +92,15 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      - REDIS_URL=redis://redis:6379
     ports:
       - "3001:3001"
     depends_on:
-      - mongo
       - redis
     networks:
       - jobseeker-net
-    command: sh -c "npx wait-on tcp:mongo:27017 tcp:redis:6379 -t 30000 && node src/index.js"
+    command: sh -c "npx wait-on tcp:redis:6379 -t 30000 && node src/index.js"
 
   ai-service:
     build:
@@ -123,6 +126,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      - REDIS_URL=redis://redis:6379
     ports:
       - "3002:3002"
     depends_on:

@@ -1,3 +1,10 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
 import { Queue, Worker } from 'bullmq';
 import nodemailer from 'nodemailer';
 import winston from 'winston';
@@ -40,6 +47,10 @@ async function sendApplication(jobData) {
     toEmail, subject, htmlBody, textBody,
   } = jobData;
 
+  if (!fromEmail || !fromPassword || !smtpHost || !toEmail || !subject) {
+    throw new Error(`Missing required fields: fromEmail, fromPassword, smtpHost, toEmail, subject are all required`);
+  }
+
   const { html, text } = injectDisclosure(htmlBody, textBody);
   const messageId = generateMessageId('jobseeker.local');
 
@@ -54,7 +65,7 @@ async function sendApplication(jobData) {
     headers: { 'X-Application-Id': jobData.applicationId || '' },
   });
 
-  logger.info(`Sent application to ${toEmail}`);
+  logger.info(`Sent application to ${toEmail}`, { messageId });
   return { messageId, success: true };
 }
 
@@ -68,8 +79,19 @@ const worker = new Worker(
       return await sendApplication(job.data);
     }
     logger.warn(`Unknown job name ${job.name}`);
+    throw new Error(`Unknown job name: ${job.name}`);
   },
-  { connection: { url: redisUrl } }
+  {
+    connection: { url: redisUrl },
+    settings: {
+      stalledInterval: 30000,
+      maxStalledCount: 3,
+    },
+  }
 );
+
+worker.on('error', (err) => logger.error('Email worker Redis error:', err.message));
+worker.on('failed', (job, err) => logger.error(`Email job ${job?.id} failed:`, err.message));
+worker.on('stalled', (jobId) => logger.warn(`Email job ${jobId} stalled`));
 
 export { emailQueue, worker };
