@@ -1,24 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import axios from 'axios';
-import {
-  LayoutDashboard,
-  FileText,
-  Send,
-  Settings,
-  Activity,
-  Server,
-  Wifi,
-  WifiOff,
-  Building2,
-} from 'lucide-react';
+import { LayoutDashboard, FileText, Send, Settings, Activity } from 'lucide-react';
 
 const navItems = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Jobs Feed', to: '/jobs', icon: FileText },
   { label: 'Applications', to: '/applications', icon: Send },
-  { label: 'Companies', to: '/companies', icon: Building2 },
-  { label: 'Service Status', to: '/services', icon: Server },
   { label: 'Logs', to: '/logs', icon: Activity },
   { label: 'Settings', to: '/settings', icon: Settings },
 ];
@@ -64,10 +51,9 @@ export default function Layout() {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-indigo-50 text-indigo-700 shadow-sm'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${isActive
+                    ? 'bg-indigo-50 text-indigo-700 shadow-sm'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                   }`
                 }
               >
@@ -98,9 +84,8 @@ export default function Layout() {
         <header className="h-14 bg-white/80 backdrop-blur border-b flex items-center justify-between px-6 flex-shrink-0 sticky top-0 z-10">
           <h2 className="text-sm font-medium text-gray-600">India / Remote Jobs</h2>
           <div className="flex items-center gap-3">
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${
-              systemOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
-            }`}>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${systemOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}>
               {systemOnline ? (
                 <><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> System Online</>
               ) : (
@@ -108,7 +93,7 @@ export default function Layout() {
               )}
             </span>
           </div>
-</header>
+        </header>
         <main className="flex-1 p-6 overflow-auto">
           <Outlet />
         </main>

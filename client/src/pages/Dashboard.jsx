@@ -10,9 +10,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Wifi,
-  Building2,
-  Mail,
-  Zap,
 } from 'lucide-react';
 import StatusBadge from '../components/StatusBadge.jsx';
 import ServiceHealth from '../components/ServiceHealth.jsx';
@@ -45,15 +42,11 @@ export default function Dashboard() {
   }, []);
 
   const statCards = [
-    { title: 'Total Jobs', icon: Briefcase, value: stats.jobsFound, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-    { title: 'Jobs Today', icon: Zap, value: stats.jobsToday || 0, color: 'text-sky-600', bg: 'bg-sky-50' },
-    { title: 'Applied', icon: Send, value: stats.applied, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-    { title: 'Replies', icon: MailOpen, value: stats.replies, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { title: 'Follow-ups', icon: Clock, value: stats.followUps, color: 'text-amber-600', bg: 'bg-amber-50' },
-    { title: 'Companies', icon: Building2, value: stats.companiesEnriched || 0, color: 'text-violet-600', bg: 'bg-violet-50' },
-    { title: 'Contacts', icon: Mail, value: stats.contactsFound || 0, color: 'text-rose-600', bg: 'bg-rose-50' },
-    { title: 'Hired', icon: CheckCircle2, value: stats.hired || 0, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-];
+    { title: 'Jobs Found', icon: Briefcase, value: stats.jobsFound },
+    { title: 'Applied', icon: Send, value: stats.applied },
+    { title: 'Replies', icon: MailOpen, value: stats.replies },
+    { title: 'Follow-ups Sent', icon: Clock, value: stats.followUps },
+  ];
 
   if (loading) {
     return (
@@ -80,16 +73,16 @@ export default function Dashboard() {
         </span>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-4">
-        {statCards.map(({ title, icon: Icon, value, color, bg }) => (
-          <div key={title} className="bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-3 hover:shadow-md transition group">
-            <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center ${color} flex-shrink-0`}>
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {statCards.map(({ title, icon: Icon, value }) => (
+          <div key={title} className="bg-white rounded-xl border p-5 flex items-center gap-4">
+            <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
               <Icon size={20} />
             </div>
-            <div className="min-w-0">
-              <p className="text-[11px] text-gray-500 font-medium truncate">{title}</p>
-              <p className="text-xl font-bold text-gray-900 mt-0.5">{(value || 0).toLocaleString()}</p>
+            <div>
+              <p className="text-sm text-gray-500">{title}</p>
+              <p className="text-xl font-bold text-gray-900">{value}</p>
             </div>
           </div>
         ))}

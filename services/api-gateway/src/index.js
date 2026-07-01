@@ -286,10 +286,10 @@ app.post('/api/v1/scrape', async (req, res) => {
                 },
                 { upsert: true }
               );
-            } catch (e) {}
+            } catch (e) { }
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     const result = {
@@ -546,20 +546,20 @@ function regexParseResume(text) {
 
   // Common tech skills
   const knownSkills = [
-    'javascript','typescript','python','java','c++','c#','go','golang','rust','ruby','php',
-    'react','reactjs','angular','vue','vuejs','next.js','nextjs','node.js','nodejs','express',
-    'fastapi','django','flask','spring','springboot','spring boot',
-    'mongodb','mysql','postgresql','postgres','redis','elasticsearch','dynamodb','cassandra',
-    'aws','gcp','google cloud','azure','docker','kubernetes','k8s','terraform','ansible',
-    'machine learning','ml','deep learning','dl','nlp','natural language processing',
-    'ai','artificial intelligence','genai','generative ai','llm','large language model',
-    'rag','retrieval augmented generation','langchain','llamaindex',
-    'tensorflow','pytorch','keras','scikit-learn','pandas','numpy',
-    'git','github','gitlab','ci/cd','jenkins','github actions',
-    'html','css','sass','tailwind','bootstrap',
-    'graphql','rest','restful','api','microservices',
-    'linux','bash','shell scripting',
-    'figma','ui/ux','design',
+    'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'go', 'golang', 'rust', 'ruby', 'php',
+    'react', 'reactjs', 'angular', 'vue', 'vuejs', 'next.js', 'nextjs', 'node.js', 'nodejs', 'express',
+    'fastapi', 'django', 'flask', 'spring', 'springboot', 'spring boot',
+    'mongodb', 'mysql', 'postgresql', 'postgres', 'redis', 'elasticsearch', 'dynamodb', 'cassandra',
+    'aws', 'gcp', 'google cloud', 'azure', 'docker', 'kubernetes', 'k8s', 'terraform', 'ansible',
+    'machine learning', 'ml', 'deep learning', 'dl', 'nlp', 'natural language processing',
+    'ai', 'artificial intelligence', 'genai', 'generative ai', 'llm', 'large language model',
+    'rag', 'retrieval augmented generation', 'langchain', 'llamaindex',
+    'tensorflow', 'pytorch', 'keras', 'scikit-learn', 'pandas', 'numpy',
+    'git', 'github', 'gitlab', 'ci/cd', 'jenkins', 'github actions',
+    'html', 'css', 'sass', 'tailwind', 'bootstrap',
+    'graphql', 'rest', 'restful', 'api', 'microservices',
+    'linux', 'bash', 'shell scripting',
+    'figma', 'ui/ux', 'design',
   ];
 
   const foundSkills = [];
@@ -576,12 +576,12 @@ function regexParseResume(text) {
 
   // Target roles
   const rolePatterns = [
-    'software engineer','software developer','full stack','fullstack','frontend','front-end',
-    'backend','back-end','data scientist','data engineer','data analyst','ml engineer',
-    'machine learning engineer','ai engineer','devops','sre','site reliability',
-    'product manager','project manager','tech lead','engineering manager',
-    'mobile developer','ios developer','android developer','flutter developer',
-    'cloud engineer','platform engineer','solutions architect',
+    'software engineer', 'software developer', 'full stack', 'fullstack', 'frontend', 'front-end',
+    'backend', 'back-end', 'data scientist', 'data engineer', 'data analyst', 'ml engineer',
+    'machine learning engineer', 'ai engineer', 'devops', 'sre', 'site reliability',
+    'product manager', 'project manager', 'tech lead', 'engineering manager',
+    'mobile developer', 'ios developer', 'android developer', 'flutter developer',
+    'cloud engineer', 'platform engineer', 'solutions architect',
   ];
   const foundRoles = [];
   for (const role of rolePatterns) {
@@ -590,10 +590,10 @@ function regexParseResume(text) {
 
   // Locations (Indian cities + remote)
   const cities = [
-    'bangalore','bengaluru','mumbai','pune','hyderabad','chennai','delhi','noida','gurgaon',
-    'gurugram','kolkata','ahmedabad','jaipur','lucknow','chandigarh','kochi','coimbatore',
-    'indore','bhopal','visakhapatnam','vijayawada','nagpur','surat','rajkot',
-    'remote','work from home','wfh','hybrid',
+    'bangalore', 'bengaluru', 'mumbai', 'pune', 'hyderabad', 'chennai', 'delhi', 'noida', 'gurgaon',
+    'gurugram', 'kolkata', 'ahmedabad', 'jaipur', 'lucknow', 'chandigarh', 'kochi', 'coimbatore',
+    'indore', 'bhopal', 'visakhapatnam', 'vijayawada', 'nagpur', 'surat', 'rajkot',
+    'remote', 'work from home', 'wfh', 'hybrid',
   ];
   const foundLocations = [];
   for (const city of cities) {
@@ -672,184 +672,6 @@ app.get('/api/v1/logs', async (req, res) => {
     res.json({ logs });
   } catch (err) {
     res.status(500).json({ error: err.message });
-  }
-});
-
-// ---------- System Health: aggregate check for all services ----------
-const SERVICE_CHECKS = [
-  { key: 'api-gateway', name: 'API Gateway', port: 3000, url: `http://127.0.0.1:3000/health` },
-  { key: 'scraper', name: 'Scraper Service', port: 8000, url: `http://scraper-service:8000/health` },
-  { key: 'ai', name: 'AI Service', port: 8001, url: `http://ai-service:8001/health` },
-  { key: 'email', name: 'Email Service', port: 3001, url: `http://email-service:3001/health` },
-  { key: 'notification', name: 'Notification Service', port: 3002, url: `http://notification-service:3002/health` },
-];
-
-app.get('/api/v1/health/all', async (req, res) => {
-  const results = { services: {}, timestamp: new Date().toISOString() };
-
-  // Check each HTTP service
-  await Promise.all(
-    SERVICE_CHECKS.map(async (svc) => {
-      const start = performance.now();
-      try {
-        const resp = await fetch(svc.url, { signal: AbortSignal.timeout(3000) });
-        const body = await resp.json();
-        results.services[svc.key] = {
-          status: resp.ok ? 'ok' : 'error',
-          body,
-          latencyMs: Math.round(performance.now() - start),
-        };
-      } catch (e) {
-        results.services[svc.key] = {
-          status: 'error',
-          error: e.message,
-          latencyMs: Math.round(performance.now() - start),
-        };
-      }
-    })
-  );
-
-  // MongoDB check
-  const mongoState = mongoose.connection.readyState;
-  results.services.mongo = {
-    status: mongoState === 1 ? 'ok' : 'error',
-    readyState: mongoState,
-    readyStateLabel: ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoState] || 'unknown',
-  };
-
-  // Redis check (try to ping via BullMQ connection)
-  try {
-    const redisConn = emailQueue.opts.connection;
-    if (redisConn) {
-      results.services.redis = { status: 'ok', ping: 'pong' };
-    } else {
-      results.services.redis = { status: 'error', error: 'No connection' };
-    }
-  } catch (e) {
-    results.services.redis = { status: 'error', error: e.message };
-  }
-
-  // Overall status
-  const allOk = Object.values(results.services).every((s) => s.status === 'ok');
-  results.overall = allOk ? 'healthy' : 'degraded';
-
-  res.json(results);
-});
-
-// ---------- Cron: Daily Scraping ----------
-const SCRAPE_CRON = process.env.SCRAPE_CRON || '0 9 * * *'; // default: 9 AM daily
-
-cron.schedule(SCRAPE_CRON, async () => {
-  console.log(`[Cron] Running daily scrape at ${new Date().toISOString()}`);
-  try {
-    const user = await User.findOne();
-    const keywords = user?.parsedResume?.keywords?.length
-      ? user.parsedResume.keywords
-      : user?.jobFilters?.priorityKeywords?.length
-        ? user.jobFilters.priorityKeywords
-        : ['software engineer', 'full stack'];
-    const locations = user?.parsedResume?.targetLocations?.length
-      ? user.parsedResume.targetLocations
-      : ['bangalore', 'pune', 'mumbai', 'remote'];
-    const dailyTarget = user?.settings?.dailyTarget || parseInt(process.env.DAILY_JOB_TARGET, 10) || 15;
-
-    const scraperRes = await fetch(`${SCRAPER_URL}/scrape`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        keywords,
-        locations,
-        remote: true,
-        india_only: true,
-        daily_target: dailyTarget,
-        enrich_contacts: true,
-      }),
-      signal: AbortSignal.timeout(120000),
-    });
-
-    if (!scraperRes.ok) {
-      console.error(`[Cron] Scraper returned ${scraperRes.status}`);
-      return;
-    }
-
-    const data = await scraperRes.json();
-    const jobs = data.jobs || [];
-    let saved = 0;
-
-    for (const job of jobs) {
-      try {
-        let company = null;
-        if (job.company) {
-          company = await Company.findOneAndUpdate(
-            { name: job.company },
-            { $setOnInsert: { name: job.company } },
-            { upsert: true, new: true }
-          );
-        }
-
-        const existing = job.sourceUrl ? await Job.findOne({ sourceUrl: job.sourceUrl }) : null;
-        if (existing) continue;
-
-        await Job.create({
-          userId: user?._id || new mongoose.Types.ObjectId(),
-          companyId: company?._id,
-          title: job.title,
-          description: job.description,
-          source: job.source === 'xcom' ? 'xcom' : job.source,
-          sourceUrl: job.sourceUrl,
-          location: job.location,
-          postedDate: job.postedDate ? new Date(job.postedDate) : undefined,
-          scrapedAt: new Date(),
-          status: 'new',
-          score: job.score || 0,
-        });
-        saved++;
-
-        if (job.contacts?.length) {
-          for (const c of job.contacts) {
-            if (!c.email) continue;
-            const contactCompany = company || await Company.findOne({ name: job.company });
-            if (!contactCompany) continue;
-            await Contact.findOneAndUpdate(
-              { email: c.email, companyId: contactCompany._id },
-              {
-                $setOnInsert: {
-                  companyId: contactCompany._id,
-                  name: c.name,
-                  role: c.role,
-                  email: c.email,
-                  emailStatus: c.emailStatus || 'pending',
-                  source: c.source || 'scraped',
-                },
-              },
-              { upsert: true }
-            );
-          }
-        }
-      } catch (e) { /* skip */ }
-    }
-
-    console.log(`[Cron] Scrape complete: ${data.total_scraped} scraped, ${saved} saved`);
-
-    if (user?._id) {
-      await ActivityLog.create({
-        userId: user._id,
-        type: 'scrape',
-        message: `[Cron] Daily scrape: ${data.total_scraped} scraped, ${saved} saved`,
-        meta: { totalScraped: data.total_scraped, saved, enrichedContacts: data.enriched_contacts },
-      });
-    }
-
-    // Notify via Telegram if enabled
-    if (user?.settings?.telegramNotify && user?.telegramChatId) {
-      await notificationQueue.add('send-notification', {
-        type: 'scrape',
-        message: `Daily scrape complete: ${saved} new jobs found`,
-        chatId: user.telegramChatId,
-      });
-    }
-  } catch (err) {
-    console.error(`[Cron] Scrape failed:`, err.message);
   }
 });
 
