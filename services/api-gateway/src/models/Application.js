@@ -12,7 +12,10 @@ const ApplicationSchema = new mongoose.Schema({
   status: { type: String, enum: ['sent','replied','followed_up','hired','rejected'], default: 'sent' },
   followUpCount: { type: Number, default: 0 },
   nextFollowUpAt: { type: Date },
-  repliedAt: { type: Date }
+  repliedAt: { type: Date },
+  emailSubject: { type: String },
+  emailBody: { type: String },
+  toEmail: { type: String },
 }, { timestamps: true });
 
 export default mongoose.model('Application', ApplicationSchema);

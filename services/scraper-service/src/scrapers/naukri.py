@@ -9,7 +9,7 @@ from urllib.parse import quote_plus, urlencode
 import httpx
 from bs4 import BeautifulSoup
 
-from ..config import REQUEST_DELAY_MIN, REQUEST_DELAY_MAX, USER_AGENTS, INDIA_KEYWORDS, SCRAPER_API_KEY, SCRAPER_API_URL
+from ..config import REQUEST_DELAY_MIN, REQUEST_DELAY_MAX, USER_AGENTS, INDIA_KEYWORDS, SCRAPER_API_KEY, SCRAPER_API_URL, MAX_KEYWORDS_PER_QUERY
 
 logger = logging.getLogger(__name__)
 NAUKRI_BASE = "https://www.naukri.com"
@@ -58,50 +58,57 @@ async def search_naukri_jobs(keywords, locations, remote=True, india_only=True, 
     """
     jobs = []
     seen_ids = set()
-    base_kw = " ".join(keywords)
-    kw_slug = quote_plus(base_kw)
 
-    # Build search URLs: keyword-only, then with remote filter
-    urls = []
-    urls.append(f"{NAUKRI_BASE}/{kw_slug}-jobs")
-    if remote:
-        urls.append(f"{NAUKRI_BASE}/{kw_slug}-jobs?wfhType=1")
+    # Chunk keywords to avoid overly long URLs
+    kw_chunks = [keywords[i:i+MAX_KEYWORDS_PER_QUERY] for i in range(0, len(keywords), MAX_KEYWORDS_PER_QUERY)]
 
     async with httpx.AsyncClient(
         headers=_make_headers(),
         timeout=httpx.Timeout(120.0),
         follow_redirects=True,
     ) as client:
-        for url in urls:
+        for chunk in kw_chunks:
             if len(jobs) >= target:
                 break
-            await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
+            base_kw = " ".join(chunk)
+            # Naukri uses hyphens in URL slug, not plus signs
+            kw_slug = base_kw.lower().replace(" ", "-").replace("/", "")
 
-            scraperapi_url = _scraperapi_url(url, render_js=True, country_code="in", premium=True, session=1)
-            logger.info(f"[Naukri] fetching via ScraperAPI")
-            try:
-                resp = await client.get(scraperapi_url)
-                resp.raise_for_status()
-            except Exception as e:
-                logger.warning(f"[Naukri] request failed for url='{url}': {e}")
-                continue
+            urls = []
+            urls.append(f"{NAUKRI_BASE}/{kw_slug}-jobs")
+            if remote:
+                urls.append(f"{NAUKRI_BASE}/{kw_slug}-jobs?wfhType=1")
 
-            page_jobs = _parse_naukri_page(resp.text)
-            if not page_jobs:
-                logger.warning(f"[Naukri] no jobs found in HTML ({len(resp.text)} bytes) for url='{url}'")
-
-            for job in page_jobs:
+            for url in urls:
                 if len(jobs) >= target:
                     break
-                if not job.get("title"):
+                await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
+
+                scraperapi_url = _scraperapi_url(url, render_js=True, country_code="in", premium=True, session=1)
+                logger.info(f"[Naukri] fetching via ScraperAPI")
+                try:
+                    resp = await client.get(scraperapi_url)
+                    resp.raise_for_status()
+                except Exception as e:
+                    logger.warning(f"[Naukri] request failed for url='{url}': {e}")
                     continue
-                jid = job.get("sourceUrl") or job.get("title")
-                if jid in seen_ids:
-                    continue
-                if india_only and not _is_india_or_remote(job.get("title", ""), job.get("location", "")):
-                    continue
-                seen_ids.add(jid)
-                jobs.append(job)
+
+                page_jobs = _parse_naukri_page(resp.text)
+                if not page_jobs:
+                    logger.warning(f"[Naukri] no jobs found in HTML ({len(resp.text)} bytes) for url='{url}'")
+
+                for job in page_jobs:
+                    if len(jobs) >= target:
+                        break
+                    if not job.get("title"):
+                        continue
+                    jid = job.get("sourceUrl") or job.get("title")
+                    if jid in seen_ids:
+                        continue
+                    if india_only and not _is_india_or_remote(job.get("title", ""), job.get("location", "")):
+                        continue
+                    seen_ids.add(jid)
+                    jobs.append(job)
 
     logger.info(f"[Naukri] collected {len(jobs)} jobs")
     return jobs

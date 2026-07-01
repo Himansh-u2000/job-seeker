@@ -9,7 +9,7 @@ from urllib.parse import quote_plus, urlencode
 import httpx
 from bs4 import BeautifulSoup
 
-from ..config import REQUEST_DELAY_MIN, REQUEST_DELAY_MAX, USER_AGENTS, INDIA_KEYWORDS, SCRAPER_API_KEY, SCRAPER_API_URL
+from ..config import REQUEST_DELAY_MIN, REQUEST_DELAY_MAX, USER_AGENTS, INDIA_KEYWORDS, SCRAPER_API_KEY, SCRAPER_API_URL, MAX_KEYWORDS_PER_QUERY
 
 logger = logging.getLogger(__name__)
 INDEED_BASE = "https://in.indeed.com"
@@ -56,7 +56,9 @@ async def search_indeed_jobs(keywords, locations, remote=True, india_only=True, 
     jobs = []
     seen_ids = set()
 
-    base_kw = " ".join(keywords)
+    # Chunk keywords to avoid overly long URLs
+    kw_chunks = [keywords[i:i+MAX_KEYWORDS_PER_QUERY] for i in range(0, len(keywords), MAX_KEYWORDS_PER_QUERY)]
+
     locs = locations or []
     if remote and "Remote" not in locs:
         locs.append("Remote")
@@ -68,42 +70,46 @@ async def search_indeed_jobs(keywords, locations, remote=True, india_only=True, 
         timeout=httpx.Timeout(30.0),
         follow_redirects=True,
     ) as client:
-        for loc in locs:
+        for chunk in kw_chunks:
             if len(jobs) >= target:
                 break
-            await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
-
-            q = quote_plus(base_kw)
-            l = quote_plus(loc)
-            url = f"{INDEED_BASE}/jobs?q={q}&l={l}"
-            if remote:
-                url += "&remotejob=032b3046-06a3-4176-5640-f702e69a3e4c"
-
-            scraperapi_url = _scraperapi_url(url, render_js=False, country_code="in")
-            logger.info(f"[Indeed] fetching via ScraperAPI")
-            try:
-                resp = await client.get(scraperapi_url)
-                resp.raise_for_status()
-            except Exception as e:
-                logger.warning(f"[Indeed] request failed for loc='{loc}': {e}")
-                continue
-
-            page_jobs = _parse_indeed_page(resp.text)
-            if not page_jobs:
-                logger.warning(f"[Indeed] no jobs found in HTML ({len(resp.text)} bytes) for loc='{loc}'")
-
-            for job in page_jobs:
+            base_kw = " ".join(chunk)
+            for loc in locs:
                 if len(jobs) >= target:
                     break
-                if not job.get("title"):
+                await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
+
+                q = quote_plus(base_kw)
+                l = quote_plus(loc)
+                url = f"{INDEED_BASE}/jobs?q={q}&l={l}"
+                if remote:
+                    url += "&remotejob=032b3046-06a3-4176-5640-f702e69a3e4c"
+
+                scraperapi_url = _scraperapi_url(url, render_js=False, country_code="in")
+                logger.info(f"[Indeed] fetching via ScraperAPI")
+                try:
+                    resp = await client.get(scraperapi_url)
+                    resp.raise_for_status()
+                except Exception as e:
+                    logger.warning(f"[Indeed] request failed for loc='{loc}': {e}")
                     continue
-                jid = job.get("sourceUrl")
-                if jid in seen_ids:
-                    continue
-                if india_only and not _is_india_or_remote(job.get("title", ""), job.get("location", "")):
-                    continue
-                seen_ids.add(jid)
-                jobs.append(job)
+
+                page_jobs = _parse_indeed_page(resp.text)
+                if not page_jobs:
+                    logger.warning(f"[Indeed] no jobs found in HTML ({len(resp.text)} bytes) for loc='{loc}'")
+
+                for job in page_jobs:
+                    if len(jobs) >= target:
+                        break
+                    if not job.get("title"):
+                        continue
+                    jid = job.get("sourceUrl")
+                    if jid in seen_ids:
+                        continue
+                    if india_only and not _is_india_or_remote(job.get("title", ""), job.get("location", "")):
+                        continue
+                    seen_ids.add(jid)
+                    jobs.append(job)
 
     logger.info(f"[Indeed] collected {len(jobs)} jobs")
     return jobs

@@ -20,6 +20,7 @@ from ..config import (
     RETRY_BACKOFF_BASE,
     PAGE_TIMEOUT_MS,
     INDIA_KEYWORDS,
+    MAX_KEYWORDS_PER_QUERY,
 )
 
 logger = logging.getLogger(__name__)
@@ -50,7 +51,9 @@ async def search_linkedin_jobs(keywords, locations, remote=True, india_only=True
     jobs: List[Dict[str, Any]] = []
     seen_ids = set()
 
-    base_kw = " ".join(keywords)
+    # Chunk keywords to avoid overly long URLs
+    kw_chunks = [keywords[i:i+MAX_KEYWORDS_PER_QUERY] for i in range(0, len(keywords), MAX_KEYWORDS_PER_QUERY)]
+
     locs = locations or []
     if remote and "Remote" not in locs:
         locs.append("Remote")
@@ -94,12 +97,16 @@ async def search_linkedin_jobs(keywords, locations, remote=True, india_only=True
             window.chrome = { runtime: {} };
         """)
 
-        for loc in locs:
+        for chunk in kw_chunks:
             if len(jobs) >= target:
                 break
-            loc_jobs = await _search_location(page, base_kw, loc, remote, india_only, target - len(jobs), seen_ids)
-            jobs.extend(loc_jobs)
-            await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
+            base_kw = " ".join(chunk)
+            for loc in locs:
+                if len(jobs) >= target:
+                    break
+                loc_jobs = await _search_location(page, base_kw, loc, remote, india_only, target - len(jobs), seen_ids)
+                jobs.extend(loc_jobs)
+                await asyncio.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
 
         await browser.close()
 

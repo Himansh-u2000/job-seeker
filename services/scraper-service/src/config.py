@@ -31,6 +31,7 @@ SCRAPER_API_URL = "http://api.scraperapi.com"
 
 # Scraping defaults
 DEFAULT_DAILY_TARGET = int(os.getenv("DEFAULT_DAILY_TARGET", "15"))
+MAX_KEYWORDS_PER_QUERY = int(os.getenv("MAX_KEYWORDS_PER_QUERY", "3"))
 INDIA_KEYWORDS = ["India", "Indian", "Bengaluru", "Bangalore", "Hyderabad",
                   "Chennai", "Mumbai", "Pune", "Delhi", "Noida", "Gurgaon",
                   "Gurugram", "Kolkata", "Ahmedabad", "Jaipur", "Remote", "WFH",

@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
 
 const UserSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true },
-  testEmail: { type: String, required: true },
+  email: { type: String, default: '' },
+  testEmail: { type: String, default: '' },
   telegramChatId: { type: String },
+  telegramBotToken: { type: String },
   emailCredentials: {
     original: { smtpHost: String, imapHost: String, appPassword: String },
     test: { smtpHost: String, appPassword: String }
