@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
-import { LayoutDashboard, FileText, Send, Settings, Activity } from 'lucide-react';
+import { LayoutDashboard, FileText, Send, Settings, Activity, Wifi, WifiOff, Building2, ServerCog } from 'lucide-react';
+import axios from 'axios';
 
 const navItems = [
   { label: 'Dashboard', to: '/', icon: LayoutDashboard },
   { label: 'Jobs Feed', to: '/jobs', icon: FileText },
   { label: 'Applications', to: '/applications', icon: Send },
+  { label: 'Companies', to: '/companies', icon: Building2 },
+  { label: 'Service Status', to: '/services', icon: ServerCog },
   { label: 'Logs', to: '/logs', icon: Activity },
   { label: 'Settings', to: '/settings', icon: Settings },
 ];

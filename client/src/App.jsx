@@ -6,6 +6,7 @@ import JobsFeed from './pages/JobsFeed.jsx';
 import Applications from './pages/Applications.jsx';
 import Settings from './pages/Settings.jsx';
 import Logs from './pages/Logs.jsx';
+import Companies from './pages/Companies.jsx';
 
 function App() {
   return (
@@ -15,6 +16,8 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/jobs" element={<JobsFeed />} />
           <Route path="/applications" element={<Applications />} />
+          <Route path="/companies" element={<Companies />} />
+          <Route path="/services" element={<ServiceStatusPage />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/logs" element={<Logs />} />
         </Route>
